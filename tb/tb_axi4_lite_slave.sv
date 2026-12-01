@@ -47,6 +47,42 @@ module tb_axi4_lite_slave;
     .BRESP(BRESP)
   );
   
+    task automatic read_register(
+        input [31:0] address,
+        input [31:0] expected_data
+  );
+    
+        @(negedge ACLK);
+        ARADDR = address;
+        ARVALID = 1;
+        RREADY = 0;
+        
+        do @(posedge ACLK);
+        while (!ARREADY);
+        
+        @(negedge ACLK);
+        ARVALID = 0;
+        
+        wait(RVALID == 1);
+        
+        #1;
+        
+        if (RDATA == expected_data && RRESP == 2'b00)
+        $display("PASS: Address %h, Data %h", address, RDATA);
+        else
+        $display("FAIL: Address %h, Expected %h, Recieved %h, RESP %b", address, expected_data, RDATA, RRESP);
+        
+        @(negedge ACLK);
+        RREADY = 1;
+
+        @(posedge ACLK);
+
+        @(negedge ACLK);
+        RREADY = 0;
+    
+    endtask
+
+
   initial begin
     ACLK = 0;
     forever #5 ACLK = ~ACLK;
@@ -73,33 +109,7 @@ module tb_axi4_lite_slave;
     
     wait (ARESETn == 1);
     
-    @(negedge ACLK);
-    ARADDR = 32'h08;
-    ARVALID = 1;
-    RREADY = 0;
-    
-    do @(posedge ACLK);
-    while (!ARREADY);
-    
-    @(negedge ACLK);
-    ARVALID = 0;
-    
-    wait(RVALID == 1);
-    
-    #1;
-    
-    if (RDATA == 32'h00000001 && RRESP == 2'b00)
-      $display("PASS: STATUS register read successfully.");
-    else
-      $display("FAIL: STATUS read: DATA=%h RESP=%b", RDATA, RRESP);
-    
-    @(negedge ACLK);
-    RREADY = 1;
-
-    @(posedge ACLK);
-
-    @(negedge ACLK);
-    RREADY = 0;
+    read_register(32'h08, 32'h00000001)
 
     $finish;
   end
