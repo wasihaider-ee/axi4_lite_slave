@@ -1,18 +1,47 @@
 PASS: Address 00000000, Data 12345678, BRESP 00
 PASS: Address 00000000, Data 12345678, RRESP 00
+PASS: AW-first write, Address 00000004
+PASS: Address 00000004, Data aabbccdd, RRESP 00
+PASS: W-first write, Address 0000000c
+PASS: Address 0000000c, Data 11223344, RRESP 00
+PASS: Write response stable during backpressure
+PASS: Write response stable during backpressure
+PASS: Write response stable during backpressure
+PASS: Address 00000000, Data abcdef12, RRESP 00
+PASS: Read response data and response code
+PASS: Read response stable during backpressure
+PASS: Read response stable during backpressure
+PASS: Read response stable during backpressure
+PASS: Simultaneous read response
+PASS: Simultaneous write response
+PASS: Address 00000004, Data aabbccdd, RRESP 00
+PASS: VALID signals cleared during reset
+PASS: Address 00000000, Data 00000000, RRESP 00
+PASS: Address 00000004, Data 00000000, RRESP 00
+PASS: Address 00000008, Data 00000001, RRESP 00
+PASS: Address 0000000c, Data 00000000, RRESP 00
+
+Starting Back-to-Back Testing
+PASS: Address 00000000, Data 11111111, BRESP 00
+PASS: Address 00000004, Data 22222222, BRESP 00
+PASS: Address 0000000c, Data 33333333, BRESP 00
+PASS: Address 00000000, Data 11111111, RRESP 00
+PASS: Address 00000004, Data 22222222, RRESP 00
+PASS: Address 0000000c, Data 33333333, RRESP 00
+Back-to-back testing completed
 Starting Randomized Testing
 PASS: Address 00000004, Data 40895e81, BRESP 00
-PASS: Address 00000004, Data 00000000, RRESP 00
+PASS: Address 00000004, Data 22222222, RRESP 00
 PASS: Address 00000000, Data 86b97b0d, BRESP 00
-PASS: Address 00000000, Data 86b95678, RRESP 00
+PASS: Address 00000000, Data 86b91111, RRESP 00
 PASS: Address 00000000, Data 09375212, BRESP 00
-PASS: Address 00000000, Data 09b95678, RRESP 00
+PASS: Address 00000000, Data 09b91111, RRESP 00
 PASS: Address 00000004, Data bb23f176, BRESP 00
-PASS: Address 00000004, Data bb000076, RRESP 00
+PASS: Address 00000004, Data bb222276, RRESP 00
 PASS: Address 0000000c, Data c62df78c, BRESP 00
 PASS: Address 0000000c, Data c62df78c, RRESP 00
 PASS: Address 00000004, Data 62f784c5, BRESP 00
-PASS: Address 00000004, Data bbf700c5, RRESP 00
+PASS: Address 00000004, Data bbf722c5, RRESP 00
 PASS: Address 0000000c, Data 3bd27277, BRESP 00
 PASS: Address 0000000c, Data c62df78c, RRESP 00
 PASS: Address 0000000c, Data f93069f2, BRESP 00
@@ -22,15 +51,15 @@ PASS: Address 00000004, Data 62f74ec5, RRESP 00
 PASS: Address 00000004, Data 16ab582d, BRESP 00
 PASS: Address 00000004, Data 62f7582d, RRESP 00
 PASS: Address 00000000, Data 8573870a, BRESP 00
-PASS: Address 00000000, Data 09735678, RRESP 00
+PASS: Address 00000000, Data 09731111, RRESP 00
 PASS: Address 00000004, Data d57845aa, BRESP 00
 PASS: Address 00000004, Data 6278582d, RRESP 00
 PASS: Address 00000000, Data 0983b813, BRESP 00
-PASS: Address 00000000, Data 09735678, RRESP 00
+PASS: Address 00000000, Data 09731111, RRESP 00
 PASS: Address 00000000, Data b59fdd6b, BRESP 00
-PASS: Address 00000000, Data 099fdd78, RRESP 00
+PASS: Address 00000000, Data 099fdd11, RRESP 00
 PASS: Address 00000000, Data 57563eae, BRESP 00
-PASS: Address 00000000, Data 579fdd78, RRESP 00
+PASS: Address 00000000, Data 579fdd11, RRESP 00
 PASS: Address 00000004, Data 91844923, BRESP 00
 PASS: Address 00000004, Data 9178582d, RRESP 00
 PASS: Address 00000004, Data 1e314c3c, BRESP 00
@@ -44,7 +73,7 @@ PASS: Address 0000000c, Data e34b12c6, RRESP 00
 PASS: Address 00000004, Data 950fdd2a, BRESP 00
 PASS: Address 00000004, Data 1e314c3c, RRESP 00
 PASS: Address 00000000, Data c2f24185, BRESP 00
-PASS: Address 00000000, Data c29f4178, RRESP 00
+PASS: Address 00000000, Data c29f4111, RRESP 00
 PASS: Address 00000000, Data 9d06333a, BRESP 00
 PASS: Address 00000000, Data c29f333a, RRESP 00
 PASS: Address 00000004, Data f8d99bf1, BRESP 00
@@ -406,8 +435,8 @@ Randomized testing completed: 200 transactions
 ================================
        SIMULATION SUMMARY
 ================================
-Total checks : 402
+Total checks : 428
 Errors found : 0
 RESULT: ALL TESTS PASSED
 ================================
-../tb/tb_axi4_lite_slave.sv:510: $finish called at 16100 (1s)
+../tb/tb_axi4_lite_slave.sv:732: $finish called at 17030 (1s)
