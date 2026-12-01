@@ -169,6 +169,51 @@ module tb_axi4_lite_slave;
         
     endtask
 
+    task automatic write_w_first(
+        input [31:0] address,
+        input [31:0] write_data
+    );
+        
+        @(negedge ACLK);
+        WDATA = write_data;
+        WSTRB = 4'b1111;
+        WVALID = 1;
+        
+        do @(posedge ACLK);
+        while (!WREADY);
+        
+        @(negedge ACLK);
+        WVALID = 0;
+        
+        repeat (2) @(negedge ACLK);
+        AWADDR = address;
+        AWVALID = 1;
+
+        do @(posedge ACLK);
+        while (!AWREADY);
+
+        @(negedge ACLK);
+        AWVALID = 0;
+
+        wait(BVALID == 1);
+        
+        #1;
+        
+        if (BRESP == 2'b00)
+        $display("PASS: W-first write, Address %h", address);
+        else
+        $display("FAIL: W-first write, BRESP %b", BRESP);
+        
+        @(negedge ACLK);
+        BREADY = 1;
+
+        @(posedge ACLK);
+
+        @(negedge ACLK);
+        BREADY = 0;
+        
+    endtask
+
   initial begin
     ACLK = 0;
     forever #5 ACLK = ~ACLK;
@@ -195,8 +240,8 @@ module tb_axi4_lite_slave;
     
     wait (ARESETn == 1);
     
-    $display("Testing AW-first transaction");
-    write_aw_first(32'h04, 32'h12345678);
+    $display("Testing W-first transaction");
+    write_w_first(32'h04, 32'h12345678);
     read_register(32'h04, 32'h12345678, 2'b00);
     $finish;
   end
