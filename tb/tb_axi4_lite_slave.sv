@@ -109,7 +109,10 @@ module tb_axi4_lite_slave;
     
     wait (ARESETn == 1);
     
-    read_register(32'h08, 32'h00000001)
+    read_register(32'h00, 32'h00000000);
+    read_register(32'h04, 32'h00000000);
+    read_register(32'h08, 32'h00000001);
+    read_register(32'h0C, 32'h00000000);
 
     $finish;
   end
