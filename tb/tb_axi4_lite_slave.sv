@@ -50,8 +50,8 @@ module tb_axi4_lite_slave;
     task automatic read_register(
         input [31:0] address,
         input [31:0] expected_data
-  );
-    
+    );
+
         @(negedge ACLK);
         ARADDR = address;
         ARVALID = 1;
@@ -79,9 +79,49 @@ module tb_axi4_lite_slave;
 
         @(negedge ACLK);
         RREADY = 0;
-    
+
     endtask
 
+    task automatic write_register(
+        input [31:0] address,
+        input [31:0] write_data,
+        input [3:0] write_strb,
+        input [1:0] expected_resp
+    );
+        
+        @(negedge ACLK);
+        AWADDR = address;
+        AWVALID = 1;
+        
+        WDATA	= write_data;
+        WSTRB	= write_strb;
+        WVALID	= 1;
+        
+        do @(posedge ACLK);
+        while (!(AWREADY && WREADY));
+        
+        @(negedge ACLK);
+        AWVALID = 0;
+        WVALID	= 0;
+        
+        wait(BVALID == 1);
+        
+        #1;
+        
+        if (BRESP == expected_resp)
+        $display("PASS: Address %h, Data %h, BRESP %b", address, write_data, BRESP);
+        else
+        $display("FAIL: Address %h, Expected BRESP %b, Recieved BRESP %b", address, expected_resp, BRESP);
+        
+        @(negedge ACLK);
+        BREADY = 1;
+
+        @(posedge ACLK);
+
+        @(negedge ACLK);
+        BREADY = 0;
+        
+    endtask
 
   initial begin
     ACLK = 0;
@@ -109,10 +149,8 @@ module tb_axi4_lite_slave;
     
     wait (ARESETn == 1);
     
-    read_register(32'h00, 32'h00000000);
-    read_register(32'h04, 32'h00000000);
-    read_register(32'h08, 32'h00000001);
-    read_register(32'h0C, 32'h00000000);
+    write_register(32'h00, 32'h12345678, 4'b1111, 2'b00);
+    read_register(32'h00, 32'h12345678);
 
     $finish;
   end
