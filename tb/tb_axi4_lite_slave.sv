@@ -47,4 +47,15 @@ module tb_axi4_lite_slave;
     .BRESP(BRESP)
   );
   
+    initial begin
+        ACLK = 0;
+        forever #5 ACLK = ~ACLK;
+    end
+  
+    initial begin
+        ARESETn = 0;
+        #20
+        ARESETn = 1;
+    end
+
 endmodule
