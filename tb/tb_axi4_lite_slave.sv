@@ -69,9 +69,9 @@ module tb_axi4_lite_slave;
         #1;
         
         if (RDATA == expected_data && RRESP == expected_resp)
-        $display("PASS: Address %h, Data %h, RRESP %b", address, RDATA, RRESP);
+            $display("PASS: Address %h, Data %h, RRESP %b", address, RDATA, RRESP);
         else
-        $display("FAIL: Address %h, Expected %h, RESP %b, Recieved %h, RESP %b", address, expected_data, expected_resp, RDATA, RRESP);
+            $display("FAIL: Address %h, Expected %h, RESP %b, Recieved %h, RESP %b", address, expected_data, expected_resp, RDATA, RRESP);
         
         @(negedge ACLK);
         RREADY = 1;
@@ -110,9 +110,9 @@ module tb_axi4_lite_slave;
         #1;
         
         if (BRESP == expected_resp)
-        $display("PASS: Address %h, Data %h, BRESP %b", address, write_data, BRESP);
+            $display("PASS: Address %h, Data %h, BRESP %b", address, write_data, BRESP);
         else
-        $display("FAIL: Address %h, Expected BRESP %b, Recieved BRESP %b", address, BRESP, expected_resp);
+            $display("FAIL: Address %h, Expected BRESP %b, Recieved BRESP %b", address, BRESP, expected_resp);
         
         @(negedge ACLK);
         BREADY = 1;
@@ -155,9 +155,9 @@ module tb_axi4_lite_slave;
         #1;
         
         if (BRESP == 2'b00)
-        $display("PASS: AW-first write, Address %h", address);
+            $display("PASS: AW-first write, Address %h", address);
         else
-        $display("FAIL: AW-first write, BRESP %b", BRESP);
+            $display("FAIL: AW-first write, BRESP %b", BRESP);
         
         @(negedge ACLK);
         BREADY = 1;
@@ -200,9 +200,9 @@ module tb_axi4_lite_slave;
         #1;
         
         if (BRESP == 2'b00)
-        $display("PASS: W-first write, Address %h", address);
+            $display("PASS: W-first write, Address %h", address);
         else
-        $display("FAIL: W-first write, BRESP %b", BRESP);
+            $display("FAIL: W-first write, BRESP %b", BRESP);
         
         @(negedge ACLK);
         BREADY = 1;
@@ -212,6 +212,50 @@ module tb_axi4_lite_slave;
         @(negedge ACLK);
         BREADY = 0;
         
+    endtask
+
+    task automatic write_backpressure_test;
+        
+        @(negedge ACLK);
+        AWADDR = 32'h00;
+        AWVALID = 1;
+        
+        WDATA	= 32'hABCDEF12;
+        WSTRB	= 4'b1111;
+        WVALID	= 1;
+        
+        do @(posedge ACLK);
+        while (!(AWREADY && WREADY));
+        
+        @(negedge ACLK);
+        AWVALID = 0;
+        WVALID	= 0;
+        
+        BREADY = 0;
+        wait(BVALID == 1);
+        
+        #1;
+        
+        repeat (3) begin
+            @(posedge ACLK);
+            #1;
+
+            if (BVALID !== 1'b1 || BRESP !== 2'b00)
+                $display("FAIL: Write response changed during backpressure");
+            else
+                $display("PASS: Write response remained stable");
+        end
+
+        @(negedge ACLK);
+        BREADY = 1;
+
+        @(posedge ACLK);
+
+        @(negedge ACLK);
+        BREADY = 0;
+        
+        $display("Wite backpressure test completed");
+
     endtask
 
   initial begin
@@ -240,9 +284,9 @@ module tb_axi4_lite_slave;
     
     wait (ARESETn == 1);
     
-    $display("Testing W-first transaction");
-    write_w_first(32'h04, 32'h12345678);
-    read_register(32'h04, 32'h12345678, 2'b00);
+    $display("Testing WRITE backpressure");
+    write_backpressure_test();
+    read_register(32'h00, 32'hABCDEF12, 2'b00);
     $finish;
   end
   
