@@ -58,4 +58,13 @@ module tb_axi4_lite_slave;
         ARESETn = 1;
     end
 
+    initial begin
+        wait (ARESETn == 1);
+        
+        @(posedge ACLK);
+        
+        $display("Reset completed successfully");
+        
+        $finish;
+    end
 endmodule
