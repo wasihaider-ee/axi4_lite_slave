@@ -1,29 +1,28 @@
-module tb_axi4_lite_slave(
-	logic ACLK,
-  	logic ARESETn,
-  
-  	//READ channels
-  	logic ARVALID,
- 	logic ARREADY,
-    logic [31:0] ARADDR,
-    logic RVALID,
-    logic RREADY,
-    logic [31:0] RDATA,
-  	logic [1:0] RRESP,
+module tb_axi4_lite_slave;
+  logic ACLK;
+  logic ARESETn;
 
-  	//WRITE channels
-  	logic AWVAID,
-  	logic AWREADY,
-    logic [31:0] AWADDR,
-    logic WVALID,
-    logic WREADY,
-    logic [31:0] WDATA,
-    logic [3:0] WSTRB,
-    logic BVALID,
-    logic BREADY,
-    logic [1:0] BRESP
-);
-  
+  //READ channels
+  logic ARVALID;
+  logic ARREADY;
+  logic [31:0] ARADDR;
+  logic RVALID;
+  logic RREADY;
+  logic [31:0] RDATA;
+  logic [1:0] RRESP;
+
+  //WRITE channels
+  logic AWVALID;
+  logic AWREADY;
+  logic [31:0] AWADDR;
+  logic WVALID;
+  logic WREADY;
+  logic [31:0] WDATA;
+  logic [3:0] WSTRB;
+  logic BVALID;
+  logic BREADY;
+  logic [1:0] BRESP;
+
   axi4_lite_slave dut(
     .ACLK(ACLK),
     .ARESETn(ARESETn),
@@ -47,3 +46,5 @@ module tb_axi4_lite_slave(
     .BREADY(BREADY),
     .BRESP(BRESP)
   );
+  
+endmodule
