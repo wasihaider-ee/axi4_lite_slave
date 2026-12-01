@@ -305,6 +305,51 @@ module tb_axi4_lite_slave;
 
     endtask
 
+    task automatic reset_during_write_test;
+
+        @(negedge ACLK);
+
+        AWADDR  = 32'h00;
+        AWVALID = 1;
+
+        WDATA   = 32'hDEADBEEF;
+        WSTRB   = 4'b1111;
+        WVALID  = 1;
+
+        BREADY = 0;
+
+        do @(posedge ACLK);
+        while (!(AWREADY && WREADY));
+
+        @(negedge ACLK);
+
+        AWVALID = 0;
+        WVALID  = 0;
+
+        wait (BVALID == 1);
+
+        $display("Write response generated");
+
+        @(negedge ACLK);
+        ARESETn = 0;
+
+        repeat (2) @(posedge ACLK);
+
+        #1;
+
+        if (BVALID == 0 && RVALID == 0)
+            $display("PASS: VALID outputs cleared by reset");
+        else
+            $display("FAIL: VALID outputs not cleared by reset");
+
+        @(negedge ACLK);
+        ARESETn = 1;
+
+        BREADY = 0;
+        RREADY = 0;
+
+    endtask
+
   initial begin
     ACLK = 0;
     forever #5 ACLK = ~ACLK;
@@ -333,9 +378,10 @@ module tb_axi4_lite_slave;
     
     write_register(32'h00, 32'h12345678, 4'b1111, 2'b00);
 
-    $display("Testing simultaneous READ and WRITE");
-    simultaneous_read_write();
-    read_register(32'h00, 32'h12345678, 2'b00);
+    $display("Testing RESET during WRITE");
+    reset_during_write_test();
+    read_register(32'h00, 32'h00000000, 2'b00);
+    read_register(32'h08, 32'h00000001, 2'b00);
 
     $finish;
   end
