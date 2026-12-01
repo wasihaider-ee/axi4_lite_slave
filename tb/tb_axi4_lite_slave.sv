@@ -258,6 +258,53 @@ module tb_axi4_lite_slave;
 
     endtask
 
+    task automatic simultaneous_read_write;
+
+        @(negedge ACLK);
+        ARADDR  = 32'h00;
+        ARVALID = 1;
+        RREADY  = 0;
+
+        AWADDR  = 32'h04;
+        AWVALID = 1;
+        WDATA   = 32'hAABBCCDD;
+        WSTRB   = 4'b1111;
+        WVALID  = 1;
+
+        do @(posedge ACLK);
+        while (!(ARREADY && AWREADY && WREADY));
+
+        @(negedge ACLK);
+        ARVALID = 0;
+        AWVALID = 0;
+        WVALID  = 0;
+
+        wait (RVALID == 1 && BVALID ==1);
+
+        #1;
+
+        if (RDATA == 32'h12345678 && RRESP == 2'b00)
+            $display("PASS: Simultaneous read");
+        else
+            $display("FAIL: Simultaneous read");
+
+        if (BRESP == 2'b00)
+            $display("PASS: Simultaneous write");
+        else
+            $display("FAIL: Simultaneous write");
+
+        @(negedge ACLK);
+        RREADY = 1;
+        BREADY = 1;
+
+        @(posedge ACLK);
+
+        @(negedge ACLK);
+        RREADY = 0;
+        BREADY = 0;
+
+    endtask
+
   initial begin
     ACLK = 0;
     forever #5 ACLK = ~ACLK;
@@ -284,9 +331,12 @@ module tb_axi4_lite_slave;
     
     wait (ARESETn == 1);
     
-    $display("Testing WRITE backpressure");
-    write_backpressure_test();
-    read_register(32'h00, 32'hABCDEF12, 2'b00);
+    write_register(32'h00, 32'h12345678, 4'b1111, 2'b00);
+
+    $display("Testing simultaneous READ and WRITE");
+    simultaneous_read_write();
+    read_register(32'h00, 32'h12345678, 2'b00);
+
     $finish;
   end
   
