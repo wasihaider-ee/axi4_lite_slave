@@ -47,24 +47,61 @@ module tb_axi4_lite_slave;
     .BRESP(BRESP)
   );
   
-    initial begin
-        ACLK = 0;
-        forever #5 ACLK = ~ACLK;
-    end
+  initial begin
+    ACLK = 0;
+    forever #5 ACLK = ~ACLK;
+  end
   
-    initial begin
-        ARESETn = 0;
-        #20
-        ARESETn = 1;
-    end
+  initial begin
+    ARESETn = 0;
+    #20
+    ARESETn = 1;
+  end
+  
+  initial begin
+    
+    ARVALID = 0;
+    ARADDR = 0;
+    RREADY	= 0;
+    
+    AWVALID = 0;
+    AWADDR = 0;
+    WVALID	= 0;
+    WDATA	= 0;
+    WSTRB	= 0;
+    BREADY	= 0;
+    
+    wait (ARESETn == 1);
+    
+    @(negedge ACLK);
+    ARADDR = 32'h08;
+    ARVALID = 1;
+    RREADY = 0;
+    
+    do @(posedge ACLK);
+    while (!ARREADY);
+    
+    @(negedge ACLK);
+    ARVALID = 0;
+    
+    wait(RVALID == 1);
+    
+    #1;
+    
+    if (RDATA == 32'h00000001 && RRESP == 2'b00)
+      $display("PASS: STATUS register read successfully.");
+    else
+      $display("FAIL: STATUS read: DATA=%h RESP=%b", RDATA, RRESP);
+    
+    @(negedge ACLK);
+    RREADY = 1;
 
-    initial begin
-        wait (ARESETn == 1);
-        
-        @(posedge ACLK);
-        
-        $display("Reset completed successfully");
-        
-        $finish;
-    end
+    @(posedge ACLK);
+
+    @(negedge ACLK);
+    RREADY = 0;
+
+    $finish;
+  end
+  
 endmodule
