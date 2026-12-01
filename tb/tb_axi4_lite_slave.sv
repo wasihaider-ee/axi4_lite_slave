@@ -403,6 +403,48 @@ module tb_axi4_lite_slave;
 
     endtask
 
+    task automatic randomized_test;
+
+        integer i;
+        integer reg_index;
+        logic [31:0] random_address;
+        logic [31:0] random_data;
+        logic [3:0] random_strb;
+
+        $display("Starting Randomized Testing");
+
+        for (i = 0; i < 200; i = i + 1) begin
+
+            reg_index = $urandom_range(0, 2);
+
+            case (reg_index)
+                0: random_address = 32'h00;
+                1: random_address = 32'h04;
+                2: random_address = 32'h0C;
+            endcase
+
+            random_data = $urandom;
+            random_strb = $urandom_range(0, 15);
+
+            write_register(
+                random_address,
+                random_data,
+                random_strb,
+                2'b00
+            );
+
+            case (reg_index)
+                0: check_register(random_address, 0);
+                1: check_register(random_address, 1);
+                2: check_register(random_address, 3);
+            endcase
+
+        end
+
+        $display("Randomized testing completed: 200 transactions");
+
+    endtask
+
     task automatic check_register(
         input [31:0] address,
         input integer reg_index
@@ -449,6 +491,8 @@ module tb_axi4_lite_slave;
 
     write_register(32'h00, 32'h12345678, 4'b1111, 2'b00);
     check_register(32'h00, 0);
+
+    randomized_test();
 
     $display("\n================================");
     $display("       SIMULATION SUMMARY");
