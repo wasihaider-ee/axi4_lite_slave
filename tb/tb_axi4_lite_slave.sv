@@ -647,6 +647,80 @@ module tb_axi4_lite_slave;
 
     endtask
 
+    task automatic error_handling_test;
+
+        $display("Starting Error Handling Tests");
+
+        // 1. Attempt to write to read-only STATUS
+        write_register(
+            32'h08,
+            32'hFFFFFFFF,
+            4'b1111,
+            2'b10
+        );
+
+        // STATUS must remain at its reset value
+        read_register(
+            32'h08,
+            32'h00000001,
+            2'b00
+        );
+
+        // 2. Attempt to write to an unmapped address
+        write_register(
+            32'h10,
+            32'h12345678,
+            4'b1111,
+            2'b11
+        );
+
+        // 3. Read from an unmapped address
+        read_register(
+            32'h10,
+            32'h00000000,
+            2'b11
+        );
+
+        $display("Error Handling Tests Completed");
+
+    endtask
+
+    task automatic wstrb_test;
+
+        $display("Starting WSTRB Tests");
+
+        // Initialize CONTROL
+        write_register(
+            32'h00,
+            32'h00000000,
+            4'b1111,
+            2'b00
+        );
+
+        // Individual byte writes
+        write_register(32'h00, 32'hFFFFFFFF, 4'b0001, 2'b00);
+        check_register(32'h00, 0);
+
+        write_register(32'h00, 32'hFFFFFFFF, 4'b0010, 2'b00);
+        check_register(32'h00, 0);
+
+        write_register(32'h00, 32'hFFFFFFFF, 4'b0100, 2'b00);
+        check_register(32'h00, 0);
+
+        write_register(32'h00, 32'hFFFFFFFF, 4'b1000, 2'b00);
+        check_register(32'h00, 0);
+
+        // Multiple byte writes
+        write_register(32'h00, 32'h12345678, 4'b0101, 2'b00);
+        check_register(32'h00, 0);
+
+        write_register(32'h00, 32'hAABBCCDD, 4'b1010, 2'b00);
+        check_register(32'h00, 0);
+
+        $display("WSTRB Tests Completed");
+
+    endtask
+
   initial begin
     ACLK = 0;
     forever #5 ACLK = ~ACLK;
@@ -709,6 +783,15 @@ module tb_axi4_lite_slave;
     check_register(32'h04, 1);
     check_register(32'h08, 2);
     check_register(32'h0C, 3);
+
+    // Back-to-back transactions
+    back_to_back_test();
+
+    // WSTRB byte-enable tests
+    wstrb_test();
+
+    // Error handling tests
+    error_handling_test();
 
     // Back-to-back transactions
     back_to_back_test();

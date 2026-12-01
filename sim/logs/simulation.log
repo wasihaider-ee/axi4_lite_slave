@@ -29,6 +29,36 @@ PASS: Address 00000000, Data 11111111, RRESP 00
 PASS: Address 00000004, Data 22222222, RRESP 00
 PASS: Address 0000000c, Data 33333333, RRESP 00
 Back-to-back testing completed
+Starting WSTRB Tests
+PASS: Address 00000000, Data 00000000, BRESP 00
+PASS: Address 00000000, Data ffffffff, BRESP 00
+PASS: Address 00000000, Data 000000ff, RRESP 00
+PASS: Address 00000000, Data ffffffff, BRESP 00
+PASS: Address 00000000, Data 0000ffff, RRESP 00
+PASS: Address 00000000, Data ffffffff, BRESP 00
+PASS: Address 00000000, Data 00ffffff, RRESP 00
+PASS: Address 00000000, Data ffffffff, BRESP 00
+PASS: Address 00000000, Data ffffffff, RRESP 00
+PASS: Address 00000000, Data 12345678, BRESP 00
+PASS: Address 00000000, Data ff34ff78, RRESP 00
+PASS: Address 00000000, Data aabbccdd, BRESP 00
+PASS: Address 00000000, Data aa34cc78, RRESP 00
+WSTRB Tests Completed
+Starting Error Handling Tests
+PASS: Address 00000008, Data ffffffff, BRESP 10
+PASS: Address 00000008, Data 00000001, RRESP 00
+PASS: Address 00000010, Data 12345678, BRESP 11
+PASS: Address 00000010, Data 00000000, RRESP 11
+Error Handling Tests Completed
+
+Starting Back-to-Back Testing
+PASS: Address 00000000, Data 11111111, BRESP 00
+PASS: Address 00000004, Data 22222222, BRESP 00
+PASS: Address 0000000c, Data 33333333, BRESP 00
+PASS: Address 00000000, Data 11111111, RRESP 00
+PASS: Address 00000004, Data 22222222, RRESP 00
+PASS: Address 0000000c, Data 33333333, RRESP 00
+Back-to-back testing completed
 Starting Randomized Testing
 PASS: Address 00000004, Data 40895e81, BRESP 00
 PASS: Address 00000004, Data 22222222, RRESP 00
@@ -435,8 +465,8 @@ Randomized testing completed: 200 transactions
 ================================
        SIMULATION SUMMARY
 ================================
-Total checks : 428
+Total checks : 451
 Errors found : 0
 RESULT: ALL TESTS PASSED
 ================================
-../tb/tb_axi4_lite_slave.sv:732: $finish called at 17030 (1s)
+../tb/tb_axi4_lite_slave.sv:815: $finish called at 17950 (1s)
