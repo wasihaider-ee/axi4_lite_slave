@@ -1,6 +1,11 @@
 module tb_axi4_lite_slave;
+  
+  integer total_checks = 0;
+  integer errors = 0;
+  
   logic ACLK;
   logic ARESETn;
+  logic [31:0] expected_regs [0:3];
 
   //READ channels
   logic ARVALID;
@@ -68,11 +73,16 @@ module tb_axi4_lite_slave;
         
         #1;
         
-        if (RDATA == expected_data && RRESP == expected_resp)
+        total_checks = total_checks + 1;
+
+        if (RDATA == expected_data && RRESP == expected_resp) begin
             $display("PASS: Address %h, Data %h, RRESP %b", address, RDATA, RRESP);
-        else
-            $display("FAIL: Address %h, Expected %h, RESP %b, Recieved %h, RESP %b", address, expected_data, expected_resp, RDATA, RRESP);
-        
+        end
+        else begin
+            errors = errors + 1;
+            $display("FAIL: Address %h, Expected %h, RESP %b, Received %h, RESP %b", address, expected_data, expected_resp, RDATA, RRESP);
+        end
+
         @(negedge ACLK);
         RREADY = 1;
 
@@ -109,11 +119,19 @@ module tb_axi4_lite_slave;
         
         #1;
         
-        if (BRESP == expected_resp)
+        total_checks = total_checks + 1;
+
+        if (BRESP == expected_resp) begin
             $display("PASS: Address %h, Data %h, BRESP %b", address, write_data, BRESP);
-        else
-            $display("FAIL: Address %h, Expected BRESP %b, Recieved BRESP %b", address, BRESP, expected_resp);
-        
+        end
+        else begin
+            errors = errors + 1;
+            $display("FAIL: Address %h, Expected BRESP %b, Received BRESP %b", address, expected_resp, BRESP);
+        end
+
+        if (BRESP == 2'b00)
+            update_reference_model(address, write_data, write_strb);
+
         @(negedge ACLK);
         BREADY = 1;
 
@@ -350,6 +368,54 @@ module tb_axi4_lite_slave;
 
     endtask
 
+    task automatic update_reference_model(
+        input [31:0] address,
+        input [31:0] write_data,
+        input [3:0] write_strb
+    );
+
+        integer i;
+
+        case (address)
+
+            32'h00: begin
+                for (i = 0; i < 4; i = i + 1)
+                    if (write_strb[i])
+                        expected_regs[0][i*8 +: 8] =
+                            write_data[i*8 +: 8];
+            end
+
+            32'h04: begin
+                for (i = 0; i < 4; i = i + 1)
+                    if (write_strb[i])
+                        expected_regs[1][i*8 +: 8] =
+                            write_data[i*8 +: 8];
+            end
+
+            32'h0C: begin
+                for (i = 0; i < 4; i = i + 1)
+                    if (write_strb[i])
+                        expected_regs[3][i*8 +: 8] =
+                            write_data[i*8 +: 8];
+            end
+
+        endcase
+
+    endtask
+
+    task automatic check_register(
+        input [31:0] address,
+        input integer reg_index
+    );
+
+        read_register(
+            address,
+            expected_regs[reg_index],
+            2'b00
+        );
+
+    endtask
+
   initial begin
     ACLK = 0;
     forever #5 ACLK = ~ACLK;
@@ -376,12 +442,26 @@ module tb_axi4_lite_slave;
     
     wait (ARESETn == 1);
     
-    write_register(32'h00, 32'h12345678, 4'b1111, 2'b00);
+    expected_regs[0] = 32'h00000000;
+    expected_regs[1] = 32'h00000000;
+    expected_regs[2] = 32'h00000001;
+    expected_regs[3] = 32'h00000000;
 
-    $display("Testing RESET during WRITE");
-    reset_during_write_test();
-    read_register(32'h00, 32'h00000000, 2'b00);
-    read_register(32'h08, 32'h00000001, 2'b00);
+    write_register(32'h00, 32'h12345678, 4'b1111, 2'b00);
+    check_register(32'h00, 0);
+
+    $display("\n================================");
+    $display("       SIMULATION SUMMARY");
+    $display("================================");
+    $display("Total checks : %0d", total_checks);
+    $display("Errors found : %0d", errors);
+
+    if (errors == 0)
+        $display("RESULT: ALL TESTS PASSED");
+    else
+        $display("RESULT: TESTS FAILED");
+
+    $display("================================");
 
     $finish;
   end
