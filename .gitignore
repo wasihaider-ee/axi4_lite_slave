@@ -1,0 +1,14 @@
+# Compiled simulation binaries
+*.out
+
+# Waveform files
+*.vcd
+*.fst
+
+# Temporary files
+*.tmp
+*.swp
+
+# Editor settings
+.vscode/
+.idea/
