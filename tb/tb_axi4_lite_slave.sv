@@ -610,6 +610,142 @@ module tb_axi4_lite_slave;
 
     endtask
 
+    task automatic read_address_blocking_test;
+
+        // Start first read transaction
+        @(negedge ACLK);
+        ARADDR = 32'h00;
+        ARVALID = 1;
+        RREADY = 0;
+
+        do @(posedge ACLK);
+        while (!ARREADY);
+
+        @(negedge ACLK);
+        ARVALID = 0;
+
+        // Wait for response
+        wait (RVALID == 1);
+
+        // Attempt another read while first response is pending
+        @(negedge ACLK);
+        ARADDR = 32'h04;
+        ARVALID = 1;
+
+        // Check that the slave does not accept another address
+        @(posedge ACLK);
+        #1;
+
+        total_checks = total_checks + 1;
+
+        if (ARREADY === 1'b0) begin
+            $display("PASS: ARREADY LOW while read response is pending");
+        end
+        else begin
+            errors = errors + 1;
+            $display("FAIL: ARREADY HIGH while read response is pending");
+        end
+
+        // Accept first response
+        @(negedge ACLK);
+        ARVALID = 0;
+        RREADY = 1;
+
+        @(posedge ACLK);
+
+        @(negedge ACLK);
+        RREADY = 0;
+
+        // Check that the slave can accept a new read after response completion
+        total_checks = total_checks + 1;
+
+        if (ARREADY === 1'b1) begin
+            $display("PASS: ARREADY restored after response completion");
+        end
+        else begin
+            errors = errors + 1;
+            $display("FAIL: ARREADY not restored after response completion");
+        end
+
+    endtask
+
+    task automatic write_channel_blocking_test;
+
+        // Start first write transaction
+        @(negedge ACLK);
+        AWADDR = 32'h00;
+        AWVALID = 1;
+
+        WDATA = 32'h12345678;
+        WSTRB = 4'b1111;
+        WVALID = 1;
+
+        BREADY = 0;
+
+        do @(posedge ACLK);
+        while (!(AWREADY && WREADY));
+
+        @(negedge ACLK);
+        AWVALID = 0;
+        WVALID = 0;
+
+        // Wait for write response
+        wait (BVALID == 1);
+
+        // Attempt another write while response is pending
+        @(negedge ACLK);
+        AWADDR = 32'h04;
+        AWVALID = 1;
+
+        WDATA = 32'hAABBCCDD;
+        WSTRB = 4'b1111;
+        WVALID = 1;
+
+        @(posedge ACLK);
+        #1;
+
+        // Check that new write channels are blocked
+        total_checks = total_checks + 1;
+
+        if (AWREADY === 1'b0 && WREADY === 1'b0) begin
+            $display("PASS: AWREADY and WREADY LOW during pending response");
+        end
+        else begin
+            errors = errors + 1;
+            $display("FAIL: Write channels accepted a transaction during pending response");
+        end
+
+        // Accept the first response
+        @(negedge ACLK);
+        AWVALID = 0;
+        WVALID = 0;
+        BREADY = 1;
+
+        @(posedge ACLK);
+
+        @(negedge ACLK);
+        BREADY = 0;
+
+        // Update reference model after successful first write
+        update_reference_model(
+            32'h00,
+            32'h12345678,
+            4'b1111
+        );
+
+        // Check that write channels are available again
+        total_checks = total_checks + 1;
+
+        if (AWREADY === 1'b1 && WREADY === 1'b1) begin
+            $display("PASS: Write channels restored after response completion");
+        end
+        else begin
+            errors = errors + 1;
+            $display("FAIL: Write channels not restored after response completion");
+        end
+
+    endtask
+
     task automatic back_to_back_test;
 
         $display("\nStarting Back-to-Back Testing");
@@ -681,6 +817,21 @@ module tb_axi4_lite_slave;
             2'b11
         );
 
+        // 4. Attempt to write to an unaligned address
+        write_register(
+            32'h01,
+            32'h12345678,
+            4'b1111,
+            2'b11
+        );
+
+        // 5. Attempt to read from an unaligned address
+        read_register(
+            32'h01,
+            32'h00000000,
+            2'b11
+        );
+
         $display("Error Handling Tests Completed");
 
     endtask
@@ -718,6 +869,65 @@ module tb_axi4_lite_slave;
         check_register(32'h00, 0);
 
         $display("WSTRB Tests Completed");
+
+    endtask
+
+    task automatic reset_during_read_test;
+
+        // Start a read transaction
+        @(negedge ACLK);
+        ARADDR = 32'h00;
+        ARVALID = 1;
+        RREADY = 0;
+
+        do @(posedge ACLK);
+        while (!ARREADY);
+
+        @(negedge ACLK);
+        ARVALID = 0;
+
+        // Wait until the read response is pending
+        wait (RVALID == 1);
+
+        // Confirm that a response was actually generated
+        total_checks = total_checks + 1;
+
+        if (RVALID === 1'b1) begin
+            $display("PASS: Read response is pending before reset");
+        end
+        else begin
+            errors = errors + 1;
+            $display("FAIL: Read response was not pending before reset");
+        end
+
+        // Assert reset while RREADY is LOW
+        @(negedge ACLK);
+        ARESETn = 0;
+
+        // Allow asynchronous reset to take effect
+        #1;
+
+        total_checks = total_checks + 1;
+
+        if (RVALID === 1'b0) begin
+            $display("PASS: RVALID cleared during reset");
+        end
+        else begin
+            errors = errors + 1;
+            $display("FAIL: RVALID not cleared during reset");
+        end
+
+        // Release reset
+        repeat (2) @(negedge ACLK);
+        ARESETn = 1;
+
+        // Restore reference model to reset values
+        expected_regs[0] = 32'h00000000;
+        expected_regs[1] = 32'h00000000;
+        expected_regs[2] = 32'h00000001;
+        expected_regs[3] = 32'h00000000;
+
+        RREADY = 0;
 
     endtask
 
@@ -770,6 +980,10 @@ module tb_axi4_lite_slave;
     // Read response backpressure
     read_backpressure_test(32'h00, expected_regs[0]);
 
+    read_address_blocking_test();
+
+    write_channel_blocking_test();
+
     // Simultaneous read and write
     simultaneous_read_write();
 
@@ -777,6 +991,7 @@ module tb_axi4_lite_slave;
     check_register(32'h04, 1);
 
     reset_during_write_test();
+    reset_during_read_test();
 
     // Verify register reset values
     check_register(32'h00, 0);
